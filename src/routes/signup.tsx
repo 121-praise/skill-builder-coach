@@ -1,7 +1,6 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useState, useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
-import { lovable } from "@/integrations/lovable";
 import { useAuth } from "@/hooks/use-auth";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -18,24 +17,28 @@ function Signup() {
 
   useEffect(() => { if (!loading && user) nav({ to: "/dashboard" }); }, [user, loading, nav]);
 
-  async function onSubmit(e: React.FormEvent) {
-    e.preventDefault(); setBusy(true);
-    const { error } = await supabase.auth.signUp({
-      email, password: pw,
-      options: { emailRedirectTo: `${window.location.origin}/dashboard`, data: { display_name: name } },
-    });
-    setBusy(false);
-    if (error) return toast.error(error.message);
-    toast.success("Account created — check your email to confirm.");
-    nav({ to: "/dashboard" });
+ async function onSubmit(e: React.FormEvent) {
+  e.preventDefault(); setBusy(true);
+  const { data, error } = await supabase.auth.signUp({
+    email, password: pw,
+    options: { emailRedirectTo: `${window.location.origin}/dashboard`, data: { display_name: name } },
+  });
+  setBusy(false);
+  if (error) return toast.error(error.message);
+
+  // Email already registered: Supabase returns a user with no identities
+  if (data.user && data.user.identities?.length === 0) {
+    return toast.error("This email is already registered. Try signing in or resetting your password.");
   }
 
-  async function google() {
-    const result = await lovable.auth.signInWithOAuth("google", {
-      redirect_uri: `${window.location.origin}/dashboard`,
-    });
-    if (result.error) toast.error(result.error.message || "Google sign-in failed");
+  // Email confirmation required: no session yet
+  if (!data.session) {
+    return toast.success("Account created. Check your email to confirm, then sign in.");
   }
+
+  toast.success("Account created!");
+  nav({ to: "/dashboard" });
+}
 
   return (
     <div className="min-h-screen">
@@ -44,8 +47,6 @@ function Signup() {
         <div className="glass rounded-2xl p-8" style={{ boxShadow: "var(--shadow-elegant)" }}>
           <h1 className="text-4xl mb-2">Create your account</h1>
           <p className="text-sm text-muted-foreground mb-6">Start building in under a minute.</p>
-          <Button onClick={google} variant="outline" className="w-full bg-transparent mb-4">Continue with Google</Button>
-          <div className="flex items-center gap-3 my-4 text-xs text-muted-foreground"><div className="flex-1 h-px bg-border" />or<div className="flex-1 h-px bg-border" /></div>
           <form onSubmit={onSubmit} className="space-y-4">
             <div><Label>Name</Label><Input value={name} onChange={e=>setName(e.target.value)} required/></div>
             <div><Label>Email</Label><Input type="email" value={email} onChange={e=>setEmail(e.target.value)} required/></div>
