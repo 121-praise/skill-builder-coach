@@ -92,7 +92,7 @@ function Payment() {
       <div className="max-w-md mx-auto py-16 px-4 text-center glass rounded-2xl mt-10 p-8">
         <CheckCircle2 className="w-12 h-12 text-primary mx-auto mb-3"/>
         <h1 className="text-3xl font-serif mb-2">Already paid</h1>
-        <p className="text-muted-foreground mb-6">This resume is unlocked — head back and download it.</p>
+        <p className="text-muted-foreground mb-6">This resume is unlocked, head back and download it.</p>
         <Button className="btn-hero border-0" onClick={()=>nav({to:"/builder/$id", params:{id}})}>Download PDF</Button>
       </div>
     </div>
@@ -105,7 +105,7 @@ function Payment() {
         <div className="glass rounded-2xl p-8" style={{ boxShadow: "var(--shadow-elegant)" }}>
           <Lock className="w-8 h-8 text-primary mb-4"/>
           <h1 className="text-3xl font-serif mb-1">Unlock your resume</h1>
-          <p className="text-sm text-muted-foreground mb-6">One-time payment to download "{resume.title}".</p>
+          <p className="text-sm text-muted-foreground mb-6">One time payment to download "{resume.title}".</p>
 
           <div className="bg-secondary rounded-xl p-4 mb-6 flex items-baseline justify-between">
             <span className="text-muted-foreground text-sm">Total</span>
