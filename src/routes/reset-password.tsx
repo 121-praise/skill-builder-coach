@@ -1,13 +1,4 @@
-import { createFileRoute } from '@tanstack/react-router'
-
-export const Route = createFileRoute('/reset-password')({
-  component: RouteComponent,
-})
-
-function RouteComponent() {
-  return <div>Hello "/reset-password"!</div>
-}
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useState, useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
@@ -20,24 +11,33 @@ export const Route = createFileRoute("/reset-password")({ component: ResetPasswo
 
 function ResetPassword() {
   const nav = useNavigate();
-  const [pw, setPw] = useState(""); const [busy, setBusy] = useState(false); const [ready, setReady] = useState(false);
+  const [pw, setPw] = useState(""); const [pw2, setPw2] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [ready, setReady] = useState(false);
+  const [checked, setChecked] = useState(false);
 
   useEffect(() => {
-    // The link in the email logs the user in temporarily and fires PASSWORD_RECOVERY
-    const { data: sub } = supabase.auth.onAuthStateChange((event) => {
-      if (event === "PASSWORD_RECOVERY") setReady(true);
+    const { data: sub } = supabase.auth.onAuthStateChange((event, session) => {
+      if (event === "PASSWORD_RECOVERY" || (event === "SIGNED_IN" && session)) setReady(true);
     });
-    supabase.auth.getSession().then(({ data }) => { if (data.session) setReady(true); });
+    supabase.auth.getSession().then(({ data }) => {
+      if (data.session) setReady(true);
+      setChecked(true);
+    });
     return () => sub.subscription.unsubscribe();
   }, []);
 
   async function onSubmit(e: React.FormEvent) {
-    e.preventDefault(); setBusy(true);
+    e.preventDefault();
+    if (pw.length < 6) return toast.error("Password must be at least 6 characters");
+    if (pw !== pw2) return toast.error("Passwords don't match");
+    setBusy(true);
     const { error } = await supabase.auth.updateUser({ password: pw });
     setBusy(false);
     if (error) return toast.error(error.message);
-    toast.success("Password updated!");
-    nav({ to: "/dashboard" });
+    toast.success("Password updated. Sign in with your new password.");
+    await supabase.auth.signOut();
+    nav({ to: "/login" });
   }
 
   return (
@@ -48,11 +48,16 @@ function ResetPassword() {
           <h1 className="text-4xl mb-2">Set a new password</h1>
           {ready ? (
             <form onSubmit={onSubmit} className="space-y-4 mt-6">
-              <div><Label>New password</Label><Input type="password" minLength={6} required value={pw} onChange={e=>setPw(e.target.value)} /></div>
+              <div><Label>New password</Label><Input type="password" required value={pw} onChange={e=>setPw(e.target.value)} /></div>
+              <div><Label>Confirm password</Label><Input type="password" required value={pw2} onChange={e=>setPw2(e.target.value)} /></div>
               <Button type="submit" disabled={busy} className="w-full btn-hero border-0">{busy?"Updating...":"Update password"}</Button>
             </form>
+          ) : checked ? (
+            <p className="text-sm text-muted-foreground mt-4">
+              This link is invalid or has expired. <Link to="/forgot-password" className="text-foreground underline">Request a new one</Link>.
+            </p>
           ) : (
-            <p className="text-sm text-muted-foreground mt-4">Open this page from the link in your reset email.</p>
+            <p className="text-sm text-muted-foreground mt-4">Checking your link...</p>
           )}
         </div>
       </div>
